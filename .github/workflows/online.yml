@@ -68,10 +68,11 @@ jobs:
         run: npx wrangler deploy
       - name: Play a test game against the live server
         run: |
-          # Give the new version a moment to reach every Cloudflare location.
-          for attempt in 1 2 3; do
+          # Give the new version time to reach every Cloudflare location
+          # (a brand-new workers.dev address can take a minute or two).
+          for attempt in 1 2 3 4 5 6; do
             node scripts/smoke.mjs "$SERVER_URL" && exit 0
-            echo "Test game failed (attempt $attempt), retrying in 15 seconds…"
-            sleep 15
+            echo "Test game failed (attempt $attempt), retrying in 20 seconds…"
+            sleep 20
           done
           exit 1
