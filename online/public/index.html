@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>InkyDinky</title>
+  <meta name="description" content="A draw-and-guess party game. Pick a word, draw it, and race your friends to guess.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23312e81' d='M32 4c6 10 20 18 20 32a20 20 0 0 1-40 0C12 22 26 14 32 4z'/%3E%3Ccircle cx='25' cy='38' r='4' fill='%23fff'/%3E%3Ccircle cx='39' cy='38' r='4' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="blot" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c6 10 20 18 20 32a20 20 0 0 1-40 0C12 22 26 14 32 4z"/><circle cx="25" cy="38" r="4" fill="#fff"/><circle cx="39" cy="38" r="4" fill="#fff"/></svg>
+      <span>InkyDinky</span>
+      <small id="version" class="version" title="Version"></small>
+    </div>
+    <div class="status">
+      <span id="round" class="pill" hidden></span>
+      <span id="hint" class="hint" aria-live="polite"></span>
+      <button id="peek" class="peek" type="button" hidden>Hold to see word</button>
+    </div>
+    <div id="timer" class="timer" hidden>80</div>
+  </header>
+
+  <main class="layout">
+    <section class="board">
+      <div class="canvas-wrap">
+        <canvas id="canvas" aria-label="Drawing canvas"></canvas>
+
+        <!-- Overlays shown on top of the canvas -->
+        <div id="overlay" class="overlay">
+          <!-- Start screen -->
+          <div class="panel" data-screen="home">
+            <h1>Draw it. Guess it.</h1>
+            <p class="muted">Pick a word, draw it, and race your friends to guess what it is.</p>
+            <input id="my-name" class="wide" maxlength="20" placeholder="Your name" autocomplete="nickname">
+            <div class="home-actions">
+              <button id="host-btn" class="btn big" type="button">Host a game</button>
+              <div class="or"><span>or join one</span></div>
+              <form id="join-form" class="row">
+                <input id="join-code" maxlength="5" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <button class="btn" type="submit">Join</button>
+              </form>
+              <button id="local-btn" class="btn ghost" type="button">Play on one device</button>
+              <a class="link" href="ai-lab.html">🤖 Try the AI Lab: watch Claude draw</a>
+            </div>
+            <p id="home-error" class="error" role="alert"></p>
+          </div>
+
+          <!-- Online lobby -->
+          <div class="panel" data-screen="online-lobby">
+            <p class="muted">Room code</p>
+            <div id="room-code" class="code"></div>
+            <div class="row">
+              <input id="room-link" readonly aria-label="Invite link">
+              <button id="copy-link" class="btn" type="button">Copy link</button>
+            </div>
+            <p class="muted small">Send the link to friends so they can join on their own phone or computer.</p>
+            <div id="host-controls">
+              <div class="settings">
+                <label>Rounds
+                  <select id="online-rounds"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+                </label>
+                <label>Time per turn
+                  <select id="online-time"><option value="45">45s</option><option value="60" selected>60s</option><option value="80">80s</option><option value="100">100s</option><option value="120">120s</option></select>
+                </label>
+              </div>
+              <details id="ai-box" class="ai-box" open>
+                <summary><span id="ai-summary">🤖 Claude AI: draw for players or join as a player</span></summary>
+                <p class="muted small">When it's their turn, any player can choose to have Claude draw their word for them, stroke by stroke like a person.</p>
+                <label class="ai-key">Your Claude API key
+                  <input id="ai-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="check"><input id="ai-remember" type="checkbox"> Remember the key on this device</label>
+                <div class="settings">
+                  <label>Level <select id="ai-model"></select></label>
+                  <label>Drawing speed <select id="ai-speed"></select></label>
+                  <label>Drawing style
+                    <select id="ai-style"><option value="human">Like a person</option><option value="neat">Neat</option></select>
+                  </label>
+                  <label>Context clues
+                    <select id="ai-context"><option value="on">On</option><option value="off">Off</option></select>
+                  </label>
+                </div>
+                <p class="muted small">Claude runs in your browser and uses your API credit. The key is only sent to Anthropic.</p>
+                <div class="row center">
+                  <button id="ai-add" class="btn" type="button">Turn Claude on</button>
+                  <button id="ai-player" class="btn ghost" type="button" hidden>Add Claude as a player</button>
+                </div>
+                <p id="ai-player-note" class="muted small" hidden>Claude the player guesses like a person (wrong guesses show in the chat) and draws on its turn with the settings above.</p>
+                <p id="ai-error" class="error" role="alert"></p>
+              </details>
+              <button id="start-online" class="btn big" type="button" disabled>Waiting for players…</button>
+            </div>
+            <p id="guest-wait" class="muted">Waiting for the host to start the game…</p>
+          </div>
+
+          <!-- General message (waiting, errors, disconnected) -->
+          <div class="panel" data-screen="message">
+            <h1 id="msg-title"></h1>
+            <p id="msg-text" class="muted"></p>
+            <button id="msg-btn" class="btn big" type="button" hidden>Back to start</button>
+          </div>
+
+          <!-- One-device lobby -->
+          <div class="panel" data-screen="lobby">
+            <h1>Let's draw!</h1>
+            <p class="muted">Add everyone who's playing on this device, then pass it round as you take turns.</p>
+            <form id="add-player" class="row">
+              <input id="player-name" maxlength="20" placeholder="Player name" autocomplete="off" required>
+              <button class="btn" type="submit">Add</button>
+            </form>
+            <ul id="lobby-players" class="chips"></ul>
+            <p id="lobby-error" class="error" role="alert"></p>
+            <div class="settings">
+              <label>Rounds
+                <select id="set-rounds"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+              </label>
+              <label>Time per turn
+                <select id="set-time"><option value="45">45s</option><option value="60" selected>60s</option><option value="80">80s</option><option value="100">100s</option><option value="120">120s</option></select>
+              </label>
+            </div>
+            <button id="start" class="btn big" type="button" disabled>Start game</button>
+            <p><button id="local-back" class="link" type="button">← Back</button></p>
+          </div>
+
+          <!-- Hand the device over -->
+          <div class="panel" data-screen="handoff">
+            <p class="muted" id="handoff-round"></p>
+            <h1>Pass to <span id="handoff-name"></span></h1>
+            <p class="muted">Everyone else, look away while they pick a word.</p>
+            <button id="ready" class="btn big" type="button">I'm ready</button>
+          </div>
+
+          <!-- Word choice -->
+          <div class="panel" data-screen="choose">
+            <h1>Pick a word to draw</h1>
+            <div id="choices" class="choices"></div>
+            <label id="ai-choose-wrap" class="check center" hidden><input id="ai-choose" type="checkbox"> 🤖 Let Claude draw it for me</label>
+          </div>
+
+          <!-- Answer between turns -->
+          <div class="panel" data-screen="reveal">
+            <p class="muted" id="reveal-reason"></p>
+            <h1>The word was <span id="reveal-word" class="accent"></span></h1>
+            <ul id="reveal-points" class="points"></ul>
+            <p id="reveal-note" class="reveal-note small" hidden></p>
+            <p class="muted small">Next turn in <span id="reveal-count"></span>…</p>
+          </div>
+
+          <!-- End of game -->
+          <div class="panel" data-screen="gameover">
+            <h1>Game over</h1>
+            <ol id="ranking" class="ranking"></ol>
+            <p id="gameover-wait" class="muted" hidden>Waiting for the host to start another game…</p>
+            <div class="row center">
+              <button id="again" class="btn big" type="button">Play again</button>
+              <button id="new-players" class="btn ghost" type="button">Change players</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="toolbar" class="toolbar" aria-label="Drawing tools">
+        <div class="tools">
+          <button class="tool active" data-tool="pen" title="Pen (P)" aria-label="Pen">✏️</button>
+          <button class="tool" data-tool="eraser" title="Eraser (E)" aria-label="Eraser">🧽</button>
+          <button class="tool" data-tool="fill" title="Fill (F)" aria-label="Fill">🪣</button>
+        </div>
+        <div id="sizes" class="sizes"></div>
+        <div id="palette" class="palette"></div>
+        <div class="actions">
+          <button id="undo" class="tool" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+          <button id="clear" class="tool" title="Clear" aria-label="Clear">🗑️</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <h2>Players</h2>
+      <ul id="players" class="players"></ul>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="guess-form" class="guess">
+        <select id="guesser" aria-label="Who is guessing"></select>
+        <input id="guess" maxlength="100" placeholder="Type your guess…" autocomplete="off" enterkeyhint="send">
+      </form>
+    </aside>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

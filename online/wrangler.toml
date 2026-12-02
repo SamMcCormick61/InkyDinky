@@ -1,0 +1,26 @@
+# InkyDinky online server: https://word-guesser.sammccormick1.workers.dev
+# The account comes from the CLOUDFLARE_ACCOUNT_ID setting (a GitHub secret
+# when deploying from GitHub Actions), so it isn't written here.
+name = "word-guesser"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+# The web page. /api/* goes to the Worker first; everything else is a file.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# One Durable Object per room, with SQLite storage (free plan).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject"]
+
+# Workers logs.
+[observability]
+enabled = true
