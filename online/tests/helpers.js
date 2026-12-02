@@ -2,7 +2,7 @@
 // fake storage, and a clock the test moves by hand.
 import { Room } from '../src/room.js';
 
-export function makeWorld({ words = ['apple', 'banana', 'cherry', 'grape', 'lemon', 'mango'] } = {}) {
+export function makeWorld({ words = ['apple', 'banana', 'cherry', 'grape', 'lemon', 'mango'], claude } = {}) {
   const clock = { t: 1_000_000 };
   const disk = { saved: null, saves: 0, alarm: null, deleted: 0 };
   const sockets = new Set();
@@ -20,7 +20,7 @@ export function makeWorld({ words = ['apple', 'banana', 'cherry', 'grape', 'lemo
   };
   let seed = 1;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const make = () => new Room({ io, store, now: () => clock.t, random, words });
+  const make = () => new Room({ io, store, now: () => clock.t, random, words, ...(claude ? { claude } : {}) });
   const world = {
     clock, disk, sockets, io,
     room: make(),

@@ -187,7 +187,14 @@ export function startOnline(board, { onLocal }) {
         onEvent(msg.ev);
         break;
       case 'ai-draw':
-        startAiDrawing(msg.turn, msg.word);
+        if (msg.via === 'server') startAiViaServer(msg.turn);
+        else startAiDrawing(msg.turn, msg.word);
+        break;
+      case 'ai-pen':
+        if (aiJob && aiJob.turn === msg.turn) aiJob.pen?.push(msg.op);
+        break;
+      case 'ai-done':
+        if (artist) artist.spent += Number(msg.cost) || 0;
         break;
       case 'ai-stop':
         if (aiJob && aiJob.turn === msg.turn) stopAiDrawing(msg.abort);
@@ -455,6 +462,14 @@ export function startOnline(board, { onLocal }) {
 
   let aiJob = null; // Claude's drawing for the current turn: { turn, ctrl, job }
 
+  function aiOut(turn, live) {
+    return {
+      liveStart: (color, size, points) => live() && send({ t: 'ai-live', turn, start: true, color, size, points }),
+      liveAppend: (points) => live() && send({ t: 'ai-live', turn, points }),
+      op: (op) => live() && send({ t: 'ai-op', turn, op }),
+    };
+  }
+
   function startAiDrawing(turn, word) {
     stopAiDrawing(true);
     if (!artist) {
@@ -465,23 +480,44 @@ export function startOnline(board, { onLocal }) {
     const job = { turn, ctrl, job: null };
     aiJob = job;
     const live = () => aiJob === job;
-    const out = {
-      liveStart: (color, size, points) => live() && send({ t: 'ai-live', turn, start: true, color, size, points }),
-      liveAppend: (points) => live() && send({ t: 'ai-live', turn, points }),
-      op: (op) => live() && send({ t: 'ai-op', turn, op }),
-    };
     const failed = (err) => {
       if (ctrl.signal.aborted || !live()) return;
+      // This browser can't reach Anthropic (a firewall, say): go via the game server instead.
+      if (artist.isBlocked(err) && !job.job?.opsSeen()) {
+        artist.useServer();
+        startAiViaServer(turn);
+        return;
+      }
       aiJob = null;
       send({ t: 'ai-fail', turn, why: artist?.friendlyError ? artist.friendlyError(err) : err?.message });
     };
     try {
-      job.job = artist.draw({ word, out, signal: ctrl.signal });
+      job.job = artist.draw({ word, out: aiOut(turn, live), signal: ctrl.signal });
     } catch (err) {
       failed(err);
       return;
     }
     job.job.notes.then((text) => text && send({ t: 'ai-note', turn, text }), failed);
+  }
+
+  // Claude via the game server: this browser sends only its key, the server
+  // calls Claude and sends the strokes here to be drawn at hand speed.
+  function startAiViaServer(turn) {
+    stopAiDrawing(true);
+    if (!artist) {
+      send({ t: 'ai-fail', turn, why: 'Claude is turned off' });
+      return;
+    }
+    const job = { turn, ctrl: new AbortController(), job: null, pen: null };
+    aiJob = job;
+    job.pen = artist.makePen(aiOut(turn, () => aiJob === job));
+    job.job = { stop: () => job.pen.stop() };
+    send({ t: 'ai-run', turn, ...artist.serverRequest() });
+  }
+
+  function claudeBlocked() {
+    send({ t: 'claude', on: true, via: 'server' });
+    addLine("🤖 This network can't reach Claude directly, so Claude is going via the game server.");
   }
 
   // Stops Claude's pen. abort also cancels the request to Claude; otherwise
@@ -512,6 +548,7 @@ export function startOnline(board, { onLocal }) {
     keyChanged();
     const lib = await loadArtistLib();
     artist = new lib.ClaudeArtist({ apiKey: key, settings: artistSettings() });
+    artist.onBlocked = claudeBlocked;
     send({ t: 'claude', on: true });
     showArtist();
   });

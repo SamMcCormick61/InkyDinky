@@ -74,6 +74,9 @@ export class ClaudePlayer {
       case 'undo':
         b.remoteUndo();
         break;
+      case 'ai-guess-result':
+        this.waiting?.get(msg.id)?.(msg);
+        break;
     }
   }
 
@@ -97,6 +100,52 @@ export class ClaudePlayer {
     } else if (s.phase === 'drawing' && !mine) {
       this.guessLoop(key);
     }
+  }
+
+  // Asks Claude for a guess: straight from this browser, or via the game
+  // server if this browser can't reach Anthropic.
+  async guess(avoid, signal) {
+    if (!this.artist.viaServer) {
+      try {
+        return await this.artist.guess({ canvas: this.board.canvas, avoid, signal });
+      } catch (err) {
+        if (!this.artist.isBlocked(err)) throw err;
+        this.artist.useServer();
+      }
+    }
+    const result = await this.askServer({
+      t: 'ai-guess',
+      ...this.artist.serverRequest(),
+      image: this.artist.imageOf(this.board.canvas),
+      avoid,
+    }, signal);
+    this.artist.spent += result.cost || 0;
+    return result;
+  }
+
+  askServer(msg, signal) {
+    const id = (this.nextAsk = (this.nextAsk || 0) + 1);
+    return new Promise((resolve, reject) => {
+      const done = () => {
+        this.waiting?.delete(id);
+        clearTimeout(timer);
+      };
+      const timer = setTimeout(() => {
+        done();
+        reject(new Error('Claude took too long to answer.'));
+      }, 60000);
+      this.waiting ??= new Map();
+      this.waiting.set(id, (reply) => {
+        done();
+        if (reply.error) reject(new Error(reply.error));
+        else resolve(reply);
+      });
+      signal?.addEventListener('abort', () => {
+        done();
+        resolve({ guess: '' });
+      });
+      this.send({ ...msg, id });
+    });
   }
 
   stopGuessing() {
@@ -129,7 +178,7 @@ export class ClaudePlayer {
       seen = count;
       idle = false;
       try {
-        const { guess } = await this.artist.guess({ canvas: this.board.canvas, avoid: tried, signal: ctrl.signal });
+        const { guess } = await this.guess(tried, ctrl.signal);
         if (!live() || !guess || tried.includes(guess)) continue;
         tried.push(guess);
         this.send({ t: 'guess', text: guess });
