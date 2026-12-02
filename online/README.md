@@ -24,9 +24,16 @@ The original peer-to-peer version in the repository root (GitHub Pages) is untou
   a player joining or leaving, a turn starting, the word being picked, a right guess, the game ending.
   Strokes, chat, hint letters and the answer screen are never saved. The current drawing is kept in memory only.
 - **Clean-up.** A week after the last save, if nobody is connected, the room deletes all its storage.
-- **Claude** still runs in the host's browser with the host's own API key, which never reaches the server.
-  When a drawer asks Claude to draw, the server sends the word to the host's browser only, and accepts
-  Claude's strokes back from it. A Claude player joins with its own connection, like anyone else.
+- **Claude** runs in the host's browser with the host's own API key. When a drawer asks Claude to draw,
+  the server sends the word to the host's browser only, and accepts Claude's strokes back from it.
+  A Claude player joins with its own connection, like anyone else.
+- **If the host's network blocks Claude** (a company firewall, say), the host's browser notices the first
+  time a call can't get through and switches Claude to go via the game server (`src/claude.js`), with a
+  note in the chat. From then on the host's browser sends its key with each request, the server calls
+  Claude using the game's own prompts (it isn't a general proxy), and sends the strokes back to be drawn
+  at hand speed. The key is used for that one call and is never saved or logged. On those turns the host's
+  browser is never sent the word, so they're cheat-proof too. A Claude player's guesses go the same way.
+  If the network blocks workers.dev as well, online play can't work there; pass-and-play still does.
 - **Logs:** Workers observability is on in `wrangler.toml` (Cloudflare dashboard > Workers > word-guesser > Logs).
 
 The page files in `public/` started as a copy of the root version. `public/js/net.js` and `public/js/online.js`
@@ -42,6 +49,9 @@ npm test                     # rules and room tests (Node 22)
 npm run dev                  # local server at http://localhost:8787
 npm run smoke -- http://localhost:8787   # play a short test game against it
 ```
+
+To try Claude via the server without spending credit, put `ANTHROPIC_URL=http://127.0.0.1:9999/v1/messages`
+in `online/.dev.vars` and run a pretend Anthropic API there. Leave it unset everywhere else.
 
 ## Deploying
 

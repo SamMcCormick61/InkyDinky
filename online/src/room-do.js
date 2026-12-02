@@ -9,6 +9,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
+import * as claude from './claude.js';
 
 const OPEN = 1;
 
@@ -17,7 +18,13 @@ export class RoomObject extends DurableObject {
     super(ctx, env);
     // Answer the browsers' keep-alive pings without waking the room up.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    // ANTHROPIC_URL is only for local testing against a pretend API (.dev.vars).
+    const url = env.ANTHROPIC_URL || undefined;
     this.room = new Room({
+      claude: {
+        draw: (args) => claude.draw({ ...args, url }),
+        guess: (args) => claude.guess({ ...args, url }),
+      },
       io: {
         sockets: () => ctx.getWebSockets().filter((ws) => ws.readyState === OPEN),
         attachment: (ws) => ws.deserializeAttachment(),

@@ -10,9 +10,16 @@
 // word is only ever sent to the drawer, to players who have guessed it, and
 // on the answer screen.
 //
-// Claude still runs in the host's browser with the host's own API key. When a
+// Claude runs in the host's browser with the host's own API key. When a
 // drawer asks for Claude, the room sends the word to the host's browser only,
 // and accepts Claude's strokes back from it.
+//
+// If the host's browser can't reach Anthropic (a company firewall, say), it
+// switches Claude to go "via the server": the room then keeps the word to
+// itself, asks the host's browser for the key at the start of each drawing,
+// calls Claude from here (claude.js), and sends the strokes to the host's
+// browser to be drawn at hand speed. The key is used for that one call only
+// and is never saved. A Claude player can have its guesses sent the same way.
 //
 // Saving: the room saves when something happens that it couldn't work out
 // again after a nap: players joining or leaving, a turn starting, the word
@@ -20,6 +27,7 @@
 // answer screen are never saved, so a turn costs a handful of writes at most.
 
 import { Game } from './game.js';
+import * as realClaude from './claude.js';
 import { WORDS } from '../public/js/words.js';
 import { VERSION } from '../public/js/version.js';
 
@@ -27,8 +35,11 @@ export const WEEK = 7 * 24 * 60 * 60 * 1000;
 const MAX_OPS = 5000;
 
 export class Room {
-  constructor({ io, store, now = Date.now, random = Math.random, words = WORDS }) {
+  constructor({ io, store, now = Date.now, random = Math.random, words = WORDS, claude = realClaude }) {
     this.io = io;
+    this.claude = claude;
+    this.aiRun = null;      // Claude drawing from this server: { turn, ctrl }
+    this.guessing = new Set(); // Claude players with a guess on its way
     this.store = store;
     this.now = now;
     this.random = random;
@@ -41,7 +52,7 @@ export class Room {
   }
 
   reset() {
-    this.meta = { code: null, claimed: false, lastActive: 0, hostId: null, aiOn: false, turnNo: 0, aiTurn: null };
+    this.meta = { code: null, claimed: false, lastActive: 0, hostId: null, aiOn: false, aiVia: 'direct', turnNo: 0, aiTurn: null };
     this.setGame(new Game({ words: this.words, random: this.random, now: this.now }));
   }
 
@@ -96,8 +107,13 @@ export class Room {
       return;
     }
     if (!msg || typeof msg !== 'object') return;
-    this.handle(ws, msg);
+    const job = this.handle(ws, msg);
     await this.flush();
+    // A call to Claude keeps going after the message is handled.
+    if (job) {
+      await job;
+      await this.flush();
+    }
   }
 
   handle(ws, msg) {
@@ -165,6 +181,7 @@ export class Room {
       case 'claude':
         if (!isHost) return;
         this.meta.aiOn = Boolean(msg.on);
+        this.meta.aiVia = msg.via === 'server' ? 'server' : 'direct';
         if (!this.meta.aiOn) this.stopAi(true);
         this.dirty = true;
         this.syncAll();
@@ -185,6 +202,66 @@ export class Room {
       case 'ai-fail':
         if (isHost && aiNow && msg.turn === ai.turn) this.aiFailed(String(msg.why || 'something went wrong').slice(0, 200));
         break;
+
+      // ----- Claude via the server, for hosts who can't reach Anthropic -----
+      case 'ai-run':
+        if (isHost && aiNow && msg.turn === ai.turn && !this.aiRun) return this.runAi(ws, msg);
+        break;
+      case 'ai-guess':
+        if (g.player(id).isAI) return this.runGuess(ws, id, msg);
+        break;
+    }
+    return null;
+  }
+
+  // Claude draws the word from here; the host's browser plays the strokes.
+  async runAi(hostWs, msg) {
+    const g = this.game;
+    const turn = this.meta.turnNo;
+    const ctrl = new AbortController();
+    const run = { turn, ctrl };
+    this.aiRun = run;
+    const live = () => this.aiRun === run && this.meta.turnNo === turn;
+    try {
+      const result = await this.claude.draw({
+        key: msg.key,
+        model: msg.model,
+        word: g.word,
+        context: msg.context,
+        signal: ctrl.signal,
+        onOp: (op) => {
+          if (live() && g.phase === 'drawing') this.send(hostWs, { t: 'ai-pen', turn, op });
+        },
+      });
+      if (!live()) return;
+      this.send(hostWs, { t: 'ai-done', turn, cost: result.cost || 0 });
+      if (result.notes && this.meta.aiTurn?.turn === turn) {
+        this.aiNotes = String(result.notes).slice(0, 400);
+        // The turn may already be over if everyone guessed quickly.
+        if (g.phase === 'reveal' || g.phase === 'gameover') this.shareNote();
+      }
+    } catch (err) {
+      if (ctrl.signal.aborted || !live() || g.phase !== 'drawing') return;
+      this.aiFailed(err.message);
+    } finally {
+      if (this.aiRun === run) this.aiRun = null;
+    }
+  }
+
+  // A Claude player's guess, for hosts who can't reach Anthropic.
+  async runGuess(ws, playerId, msg) {
+    const id = msg.id;
+    if (this.guessing.has(playerId) || this.game.phase !== 'drawing') {
+      return this.send(ws, { t: 'ai-guess-result', id, error: 'Not now.' });
+    }
+    this.guessing.add(playerId);
+    try {
+      const { guess, cost } = await this.claude.guess({ key: msg.key, model: msg.model, image: msg.image, avoid: msg.avoid });
+      this.send(ws, { t: 'ai-guess-result', id, guess, cost });
+    } catch (err) {
+      this.send(ws, { t: 'ai-guess-result', id, error: err.message });
+    } finally {
+      this.guessing.delete(playerId);
     }
   }
 
@@ -318,12 +395,21 @@ export class Room {
     this.aiNotes = null;
     const drawer = g.player(g.drawerId);
     this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 Claude is drawing.' : `🤖 Claude is drawing for ${drawer?.name ?? 'the drawer'}.` });
-    this.send(hostWs, { t: 'ai-draw', turn: this.meta.turnNo, word: g.word });
+    if (this.meta.aiVia === 'server') {
+      // The host's browser only sends its key; the word stays here.
+      this.send(hostWs, { t: 'ai-draw', turn: this.meta.turnNo, via: 'server' });
+    } else {
+      this.send(hostWs, { t: 'ai-draw', turn: this.meta.turnNo, word: g.word });
+    }
   }
 
   aiFailed(why) {
     const ai = this.meta.aiTurn;
     if (!ai) return;
+    const hostWs = this.hostSocket();
+    if (hostWs) this.send(hostWs, { t: 'ai-stop', turn: ai.turn, abort: true });
+    this.aiRun?.ctrl.abort();
+    this.aiRun = null;
     this.meta.aiTurn = null;
     this.dirty = true;
     const name = this.game.player(ai.drawerId)?.name ?? 'the drawer';
@@ -340,6 +426,8 @@ export class Room {
     const hostWs = this.hostSocket();
     if (hostWs) this.send(hostWs, { t: 'ai-stop', turn: ai.turn, abort: abortRequest });
     if (abortRequest) {
+      this.aiRun?.ctrl.abort();
+      this.aiRun = null;
       this.meta.aiTurn = null;
       this.aiNotes = null;
     } else {
