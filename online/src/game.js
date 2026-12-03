@@ -119,7 +119,7 @@ export class Game {
     for (const p of this.players) p.score = 0;
     this.round = 1;
     this.turnIndex = -1;
-    this.usedWords = [];
+    // usedWords is kept between games so a rematch doesn't repeat words.
     this.emit('start');
     this.nextTurn();
   }
@@ -154,6 +154,9 @@ export class Game {
       const i = Math.floor(this.random() * pool.length);
       picked.push(pool.splice(i, 1)[0]);
     }
+    // Count offered words as used, not just the chosen one, so the same
+    // choices don't keep coming back.
+    this.usedWords.push(...picked);
     return picked;
   }
 
@@ -162,7 +165,7 @@ export class Game {
     const word = this.choices[index];
     if (!word) throw new Error('No such word');
     this.word = word;
-    this.usedWords.push(word);
+    if (!this.usedWords.includes(word)) this.usedWords.push(word);
     this.drawStart = this.now();
     this.endsAt = this.drawStart + this.settings.drawTime * 1000;
     this.phase = 'drawing';

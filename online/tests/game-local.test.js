@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+const WORDS_FILE = '../public/js/words.js';
 import assert from 'node:assert/strict';
 import { Game, normalise, levenshtein } from '../public/js/game.js';
 
@@ -112,4 +113,30 @@ test('drawer leaving ends their turn', () => {
   game.timeLeft = 1;
   game.tick();
   assert.equal(game.drawerId, players[1].id);
+});
+
+test('offered words are not offered again until the list runs out', () => {
+  const { game } = setup(['Ann', 'Ben']);
+  game.start();
+  const first = [...game.choices];
+  game.chooseWord(0);
+  game.endTurn('time');
+  game.nextTurn();
+  // 6 words, 3 offered each turn: the second turn gets the other 3.
+  assert.deepEqual([...game.choices, ...first].sort(), [...WORDS].sort());
+});
+
+test('a rematch does not reset the used words', () => {
+  const { game } = setup(['Ann', 'Ben'], { rounds: 1 });
+  game.start();
+  const first = [...game.choices];
+  game.start();
+  assert.ok(game.choices.every((w) => !first.includes(w)));
+});
+
+test('the real word list is big, unique and guessable', async () => {
+  const { WORDS: all } = await import(new URL(WORDS_FILE, import.meta.url));
+  assert.ok(all.length >= 900);
+  assert.equal(new Set(all).size, all.length);
+  for (const w of all) assert.match(w, /^[a-z]+( [a-z]+)*$/);
 });
