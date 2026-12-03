@@ -21,12 +21,18 @@
 // browser to be drawn at hand speed. The key is used for that one call only
 // and is never saved. A InkyDinkyBot player can have its guesses sent the same way.
 //
+// "InkyDinkyBot hosts" (a lobby option): InkyDinkyBot draws every turn and every
+// person, the host too, guesses. The room picks the word for InkyDinkyBot and
+// always uses the "via the server" route, so the word and the choices never
+// reach any player's browser until the answer screen. The host's browser still
+// lends its key for each drawing, so if the host leaves, the game ends.
+//
 // Saving: the room saves when something happens that it couldn't work out
 // again after a nap: players joining or leaving, a turn starting, the word
 // being picked, a right guess, the game ending. Strokes, chat, hints and the
 // answer screen are never saved, so a turn costs a handful of writes at most.
 
-import { Game } from './game.js';
+import { Game, BOT_ID } from './game.js';
 import * as realClaude from './claude.js';
 import { WORDS } from '../public/js/words.js';
 import { VERSION } from '../public/js/version.js';
@@ -46,6 +52,7 @@ export class Room {
     this.words = words;
     this.ops = [];          // the current drawing (kept in memory only)
     this.aiNotes = null;    // InkyDinkyBot's note for the current turn (memory only)
+    this.botFails = 0;      // drawings in a row InkyDinkyBot couldn't do while hosting
     this.dirty = false;
     this.alarmAt = null;
     this.reset();
@@ -146,7 +153,10 @@ export class Room {
       case 'start':
         if (!isHost || !(g.phase === 'lobby' || g.phase === 'gameover')) return;
         try {
-          g.start(pickSettings(msg.settings));
+          const settings = pickSettings(msg.settings);
+          settings.botHost = Boolean(msg.settings?.botHost && this.meta.aiOn && this.hostSocket());
+          this.botFails = 0;
+          g.start(settings);
         } catch (err) {
           this.send(ws, { t: 'note', text: err.message });
         }
@@ -182,7 +192,10 @@ export class Room {
         if (!isHost) return;
         this.meta.aiOn = Boolean(msg.on);
         this.meta.aiVia = msg.via === 'server' ? 'server' : 'direct';
-        if (!this.meta.aiOn) this.stopAi(true);
+        if (!this.meta.aiOn) {
+          this.stopAi(true);
+          if (this.botHosting()) this.botGone('the host turned InkyDinkyBot off');
+        }
         this.dirty = true;
         this.syncAll();
         break;
@@ -234,6 +247,7 @@ export class Room {
         },
       });
       if (!live()) return;
+      this.botFails = 0;
       this.send(hostWs, { t: 'ai-done', turn, cost: result.cost || 0 });
       if (result.notes && this.meta.aiTurn?.turn === turn) {
         this.aiNotes = String(result.notes).slice(0, 400);
@@ -289,7 +303,8 @@ export class Room {
       this.meta.hostId = g.players.find((p) => p.id !== id && !p.isAI)?.id ?? null;
       if (this.meta.aiOn) {
         this.meta.aiOn = false;
-        if (this.meta.aiTurn) this.aiFailed('the host left');
+        if (this.botHosting()) this.botGone('the host left, and InkyDinkyBot was using their key');
+        else if (this.meta.aiTurn) this.aiFailed('the host left');
       }
       const next = g.player(this.meta.hostId);
       if (next) this.broadcast({ t: 'note', text: `${next.name} is the host now.` });
@@ -345,6 +360,9 @@ export class Room {
       case 'start':
         this.dirty = true;
         this.broadcast({ t: 'ev', ev: { type: 'start' } });
+        if (this.game.settings.botHost) {
+          this.broadcast({ t: 'note', text: '🤖 InkyDinkyBot is hosting: it picks and draws every word, and everyone guesses.' });
+        }
         break;
       case 'turn':
         this.dirty = true;
@@ -354,11 +372,13 @@ export class Room {
         this.ops = [];
         this.broadcast({ t: 'board', ops: [] });
         this.broadcast({ t: 'ev', ev: { type: 'turn', drawerId: ev.drawerId, round: ev.round } });
+        // InkyDinkyBot picks its word straight away, so skip the "choosing" state.
+        if (ev.drawerId === BOT_ID) return;
         break;
       case 'drawing':
         this.dirty = true;
         this.broadcast({ t: 'ev', ev: { type: 'drawing', drawerId: ev.drawerId } });
-        if (this.wantsAi) this.startAi();
+        if (this.wantsAi || ev.drawerId === BOT_ID) this.startAi();
         this.wantsAi = false;
         break;
       case 'chat':
@@ -387,15 +407,24 @@ export class Room {
 
   // ----- InkyDinkyBot drawing for a player -----
 
+  botHosting() {
+    const g = this.game;
+    return Boolean(g.settings.botHost && g.phase !== 'lobby' && g.phase !== 'gameover');
+  }
+
   startAi() {
     const g = this.game;
     const hostWs = this.hostSocket();
-    if (!hostWs) return;
+    const botHost = g.drawerId === BOT_ID;
+    if (!hostWs || (botHost && !this.meta.aiOn)) {
+      if (botHost) this.botGone('InkyDinkyBot is turned off');
+      return;
+    }
     this.meta.aiTurn = { turn: this.meta.turnNo, drawerId: g.drawerId };
     this.aiNotes = null;
     const drawer = g.player(g.drawerId);
-    this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 InkyDinkyBot is drawing.' : `🤖 InkyDinkyBot is drawing for ${drawer?.name ?? 'the drawer'}.` });
-    if (this.meta.aiVia === 'server') {
+    if (!botHost) this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 InkyDinkyBot is drawing.' : `🤖 InkyDinkyBot is drawing for ${drawer?.name ?? 'the drawer'}.` });
+    if (this.meta.aiVia === 'server' || botHost) {
       // The host's browser only sends its key; the word stays here.
       this.send(hostWs, { t: 'ai-draw', turn: this.meta.turnNo, via: 'server' });
     } else {
@@ -412,9 +441,26 @@ export class Room {
     this.aiRun = null;
     this.meta.aiTurn = null;
     this.dirty = true;
+    if (ai.drawerId === BOT_ID) {
+      // Nobody else can draw, so skip the word. Two misses in a row (a bad
+      // key, say) and the game stops rather than skipping every word.
+      this.botFails++;
+      if (this.botFails >= 2) return this.botGone(why);
+      this.broadcast({ t: 'note', text: `🤖 InkyDinkyBot couldn't draw this one (${why}). On to the next word.` });
+      this.game.endTurn('bot-failed');
+      return;
+    }
     const name = this.game.player(ai.drawerId)?.name ?? 'the drawer';
     this.broadcast({ t: 'note', text: `🤖 InkyDinkyBot couldn't draw this one (${why}). Over to you, ${name}!` });
     this.syncAll();
+  }
+
+  // InkyDinkyBot can't host any more, so the game ends.
+  botGone(why) {
+    if (!this.botHosting()) return;
+    this.stopAi(true);
+    this.broadcast({ t: 'note', text: `🤖 InkyDinkyBot can't carry on hosting (${why}), so the game is over.` });
+    this.game.finish();
   }
 
   // Tells the host's browser to stop the pen. abortRequest also cancels the
