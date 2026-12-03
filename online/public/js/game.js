@@ -114,7 +114,7 @@ export class Game {
     for (const p of this.players) p.score = 0;
     this.round = 1;
     this.turnIndex = -1;
-    this.usedWords.clear();
+    // usedWords is kept between games so a rematch doesn't repeat words.
     this.emit('start', { settings: this.settings });
     this.nextTurn();
   }
@@ -148,6 +148,9 @@ export class Game {
       const i = Math.floor(this.random() * pool.length);
       picked.push(pool.splice(i, 1)[0]);
     }
+    // Count offered words as used, not just the chosen one, so the same
+    // choices don't keep coming back.
+    for (const w of picked) this.usedWords.add(w);
     return picked;
   }
 
