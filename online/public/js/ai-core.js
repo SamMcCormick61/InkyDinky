@@ -1,4 +1,4 @@
-// Claude's drawing language, prompts and request bodies, with no SDK in it,
+// InkyDinkyBot's drawing language, prompts and request bodies, with no SDK in it,
 // so the game server can use them too (online/src/claude.js).
 //
 //   stroke <colour> <width 1-4> x,y x,y x,y ...
@@ -9,9 +9,9 @@
 import { COLORS, SIZES } from './canvas.js';
 
 export const MODELS = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (best drawings)', input: 4, output: 20 },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)', input: 2, output: 10 },
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest, cheapest)', input: 0.1, output: 0.5 },
+  { id: 'claude-opus-5-5', label: 'Best drawings', input: 4, output: 20 },
+  { id: 'claude-sonnet-5-5', label: 'Faster', input: 2, output: 10 },
+  { id: 'claude-haiku-5-5', label: 'Fastest', input: 0.1, output: 0.5 },
 ];
 
 const GRID_W = 100;
@@ -58,7 +58,7 @@ function parsePoint(text) {
   return m ? [clampX(Number(m[1])), clampY(Number(m[2]))] : null;
 }
 
-// Turns one line of Claude's reply into a drawing op, or null if it isn't one.
+// Turns one line of InkyDinkyBot's reply into a drawing op, or null if it isn't one.
 export function parseLine(line) {
   const parts = line.trim().toLowerCase().split(/\s+/);
   const color = COLOR_NAMES[parts[1]];
@@ -75,7 +75,7 @@ export function parseLine(line) {
   return null;
 }
 
-// Claude's explanation line ("note ..."), shown after the round. Returns the text or null.
+// InkyDinkyBot's explanation line ("note ..."), shown after the round. Returns the text or null.
 export function parseNote(line) {
   const m = /^\s*note\s*:?\s+(.+)$/i.exec(line);
   return m ? m[1].trim().slice(0, 400) : null;
@@ -89,7 +89,7 @@ export function isModel(id) {
   return MODELS.some((m) => m.id === id);
 }
 
-// The request (without `betas`) that asks Claude to draw a word.
+// The request (without `betas`) that asks InkyDinkyBot to draw a word.
 export function drawRequest({ model, word, context }) {
   return {
     model,
@@ -101,7 +101,7 @@ export function drawRequest({ model, word, context }) {
   };
 }
 
-// The request (without `betas`) that shows Claude a drawing (base64 PNG) to guess.
+// The request (without `betas`) that shows InkyDinkyBot a drawing (base64 PNG) to guess.
 export function guessRequest({ model, image, avoid = [] }) {
   return {
     model,
@@ -146,7 +146,7 @@ export function lineReader({ onOp = () => {}, onNote = () => {} }) {
   };
 }
 
-// Turns Claude's reply into a short lowercase guess.
+// Turns InkyDinkyBot's reply into a short lowercase guess.
 export function cleanGuess(text) {
   return String(text || '')
     .trim()

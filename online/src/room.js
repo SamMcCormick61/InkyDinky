@@ -10,16 +10,16 @@
 // word is only ever sent to the drawer, to players who have guessed it, and
 // on the answer screen.
 //
-// Claude runs in the host's browser with the host's own API key. When a
-// drawer asks for Claude, the room sends the word to the host's browser only,
-// and accepts Claude's strokes back from it.
+// InkyDinkyBot runs in the host's browser with the host's own API key. When a
+// drawer asks for InkyDinkyBot, the room sends the word to the host's browser only,
+// and accepts InkyDinkyBot's strokes back from it.
 //
 // If the host's browser can't reach Anthropic (a company firewall, say), it
-// switches Claude to go "via the server": the room then keeps the word to
+// switches InkyDinkyBot to go "via the server": the room then keeps the word to
 // itself, asks the host's browser for the key at the start of each drawing,
-// calls Claude from here (claude.js), and sends the strokes to the host's
+// calls InkyDinkyBot from here (claude.js), and sends the strokes to the host's
 // browser to be drawn at hand speed. The key is used for that one call only
-// and is never saved. A Claude player can have its guesses sent the same way.
+// and is never saved. A InkyDinkyBot player can have its guesses sent the same way.
 //
 // Saving: the room saves when something happens that it couldn't work out
 // again after a nap: players joining or leaving, a turn starting, the word
@@ -38,14 +38,14 @@ export class Room {
   constructor({ io, store, now = Date.now, random = Math.random, words = WORDS, claude = realClaude }) {
     this.io = io;
     this.claude = claude;
-    this.aiRun = null;      // Claude drawing from this server: { turn, ctrl }
-    this.guessing = new Set(); // Claude players with a guess on its way
+    this.aiRun = null;      // InkyDinkyBot drawing from this server: { turn, ctrl }
+    this.guessing = new Set(); // InkyDinkyBot players with a guess on its way
     this.store = store;
     this.now = now;
     this.random = random;
     this.words = words;
     this.ops = [];          // the current drawing (kept in memory only)
-    this.aiNotes = null;    // Claude's note for the current turn (memory only)
+    this.aiNotes = null;    // InkyDinkyBot's note for the current turn (memory only)
     this.dirty = false;
     this.alarmAt = null;
     this.reset();
@@ -109,7 +109,7 @@ export class Room {
     if (!msg || typeof msg !== 'object') return;
     const job = this.handle(ws, msg);
     await this.flush();
-    // A call to Claude keeps going after the message is handled.
+    // A call to InkyDinkyBot keeps going after the message is handled.
     if (job) {
       await job;
       await this.flush();
@@ -177,7 +177,7 @@ export class Room {
         }
         break;
 
-      // ----- from Claude, running in the host's browser -----
+      // ----- from InkyDinkyBot, running in the host's browser -----
       case 'claude':
         if (!isHost) return;
         this.meta.aiOn = Boolean(msg.on);
@@ -203,7 +203,7 @@ export class Room {
         if (isHost && aiNow && msg.turn === ai.turn) this.aiFailed(String(msg.why || 'something went wrong').slice(0, 200));
         break;
 
-      // ----- Claude via the server, for hosts who can't reach Anthropic -----
+      // ----- InkyDinkyBot via the server, for hosts who can't reach Anthropic -----
       case 'ai-run':
         if (isHost && aiNow && msg.turn === ai.turn && !this.aiRun) return this.runAi(ws, msg);
         break;
@@ -214,7 +214,7 @@ export class Room {
     return null;
   }
 
-  // Claude draws the word from here; the host's browser plays the strokes.
+  // InkyDinkyBot draws the word from here; the host's browser plays the strokes.
   async runAi(hostWs, msg) {
     const g = this.game;
     const turn = this.meta.turnNo;
@@ -248,7 +248,7 @@ export class Room {
     }
   }
 
-  // A Claude player's guess, for hosts who can't reach Anthropic.
+  // A InkyDinkyBot player's guess, for hosts who can't reach Anthropic.
   async runGuess(ws, playerId, msg) {
     const id = msg.id;
     if (this.guessing.has(playerId) || this.game.phase !== 'drawing') {
@@ -285,7 +285,7 @@ export class Room {
     if (!player) return;
     this.broadcast({ t: 'note', text: `${player.name} left.` });
     if (id === this.meta.hostId) {
-      // Claude ran in the host's browser, so it goes with them.
+      // InkyDinkyBot ran in the host's browser, so it goes with them.
       this.meta.hostId = g.players.find((p) => p.id !== id && !p.isAI)?.id ?? null;
       if (this.meta.aiOn) {
         this.meta.aiOn = false;
@@ -374,7 +374,7 @@ export class Room {
         break;
       case 'reveal':
         this.broadcast({ t: 'ev', ev: { type: 'reveal', word: ev.word, reason: ev.reason, points: ev.points } });
-        this.stopAi(false); // after the reveal, so Claude's note shows on it
+        this.stopAi(false); // after the reveal, so InkyDinkyBot's note shows on it
         break;
       case 'gameover':
         this.dirty = true;
@@ -385,7 +385,7 @@ export class Room {
     if (ev.type !== 'players') this.syncAll();
   }
 
-  // ----- Claude drawing for a player -----
+  // ----- InkyDinkyBot drawing for a player -----
 
   startAi() {
     const g = this.game;
@@ -394,7 +394,7 @@ export class Room {
     this.meta.aiTurn = { turn: this.meta.turnNo, drawerId: g.drawerId };
     this.aiNotes = null;
     const drawer = g.player(g.drawerId);
-    this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 Claude is drawing.' : `🤖 Claude is drawing for ${drawer?.name ?? 'the drawer'}.` });
+    this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 InkyDinkyBot is drawing.' : `🤖 InkyDinkyBot is drawing for ${drawer?.name ?? 'the drawer'}.` });
     if (this.meta.aiVia === 'server') {
       // The host's browser only sends its key; the word stays here.
       this.send(hostWs, { t: 'ai-draw', turn: this.meta.turnNo, via: 'server' });
@@ -413,12 +413,12 @@ export class Room {
     this.meta.aiTurn = null;
     this.dirty = true;
     const name = this.game.player(ai.drawerId)?.name ?? 'the drawer';
-    this.broadcast({ t: 'note', text: `🤖 Claude couldn't draw this one (${why}). Over to you, ${name}!` });
+    this.broadcast({ t: 'note', text: `🤖 InkyDinkyBot couldn't draw this one (${why}). Over to you, ${name}!` });
     this.syncAll();
   }
 
   // Tells the host's browser to stop the pen. abortRequest also cancels the
-  // request to Claude; otherwise it carries on so Claude's note can still
+  // request to InkyDinkyBot; otherwise it carries on so InkyDinkyBot's note can still
   // arrive for the answer screen.
   stopAi(abortRequest) {
     const ai = this.meta.aiTurn;

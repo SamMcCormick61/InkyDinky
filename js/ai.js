@@ -1,6 +1,6 @@
-// Claude as a drawer and a guesser.
+// InkyDinkyBot as a drawer and a guesser.
 //
-// Claude replies with simple drawing commands, one stroke per line, streamed as
+// InkyDinkyBot replies with simple drawing commands, one stroke per line, streamed as
 // it writes them. Each finished line becomes a drawing op straight away, so the
 // picture appears one line at a time, just like a person drawing.
 //
@@ -9,16 +9,16 @@
 //
 // Coordinates are on a 100 x 75 grid (the canvas is 4:3), origin top left.
 //
-// Players use their own Claude API key, which stays in their browser and is
+// Players use their own InkyDinkyBot API key, which stays in their browser and is
 // sent only to Anthropic.
 
 import Anthropic from './vendor/anthropic-sdk.mjs';
 import { COLORS, SIZES } from './canvas.js';
 
 export const MODELS = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (best drawings)', input: 4, output: 20 },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)', input: 2, output: 10 },
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest, cheapest)', input: 0.1, output: 0.5 },
+  { id: 'claude-opus-5-5', label: 'Best drawings', input: 4, output: 20 },
+  { id: 'claude-sonnet-5-5', label: 'Faster', input: 2, output: 10 },
+  { id: 'claude-haiku-5-5', label: 'Fastest', input: 0.1, output: 0.5 },
 ];
 
 const GRID_W = 100;
@@ -70,7 +70,7 @@ function parsePoint(text) {
   return m ? [clampX(Number(m[1])), clampY(Number(m[2]))] : null;
 }
 
-// Turns one line of Claude's reply into a drawing op, or null if it isn't one.
+// Turns one line of InkyDinkyBot's reply into a drawing op, or null if it isn't one.
 export function parseLine(line) {
   const parts = line.trim().toLowerCase().split(/\s+/);
   const color = COLOR_NAMES[parts[1]];
@@ -87,7 +87,7 @@ export function parseLine(line) {
   return null;
 }
 
-// Claude's explanation line ("note ..."), shown after the round. Returns the text or null.
+// InkyDinkyBot's explanation line ("note ..."), shown after the round. Returns the text or null.
 export function parseNote(line) {
   const m = /^\s*note\s*:?\s+(.+)$/i.exec(line);
   return m ? m[1].trim().slice(0, 400) : null;
@@ -95,7 +95,7 @@ export function parseNote(line) {
 
 // ---------- drawing ----------
 
-// Asks Claude to draw a word. Calls onOp(op) for each finished command as it
+// Asks InkyDinkyBot to draw a word. Calls onOp(op) for each finished command as it
 // streams in, and resolves with { ops, text, usage, cost, model }.
 export async function drawWord({ client, model, word, context = false, onOp = () => {}, signal }) {
   const stream = client.beta.messages.stream(
@@ -141,15 +141,15 @@ export async function drawWord({ client, model, word, context = false, onOp = ()
   const message = await stream.finalMessage();
   if (buffer.trim()) take(buffer);
   if (message.stop_reason === 'refusal') {
-    throw new Error("Claude declined to draw that word. Try another one.");
+    throw new Error("InkyDinkyBot declined to draw that word. Try another one.");
   }
   return { ops, notes: notes.join(' '), text, usage: message.usage, cost: costOf(message.model || model, message.usage), model: message.model };
 }
 
 // ---------- guessing ----------
 
-// Shows Claude the canvas and returns its guess.
-// avoid: earlier wrong guesses, so Claude tries something new.
+// Shows InkyDinkyBot the canvas and returns its guess.
+// avoid: earlier wrong guesses, so InkyDinkyBot tries something new.
 export async function guessDrawing({ client, model, canvas, avoid = [], signal }) {
   const data = canvas.toDataURL('image/png').split(',')[1];
   const message = await client.beta.messages.create(
@@ -172,7 +172,7 @@ export async function guessDrawing({ client, model, canvas, avoid = [], signal }
     },
     { signal },
   );
-  if (message.stop_reason === 'refusal') throw new Error('Claude declined to guess this one.');
+  if (message.stop_reason === 'refusal') throw new Error('InkyDinkyBot declined to guess this one.');
   const guess = message.content
     .filter((b) => b.type === 'text')
     .map((b) => b.text)
@@ -197,7 +197,7 @@ export function friendlyError(err) {
   if (err instanceof Anthropic.PermissionDeniedError) return "That API key isn't allowed to use this model.";
   if (err instanceof Anthropic.RateLimitError) return 'Too many requests right now. Wait a moment and try again.';
   if (err instanceof Anthropic.APIUserAbortError) return 'Stopped.';
-  if (err instanceof Anthropic.APIConnectionError) return "Couldn't reach Claude. Check your internet connection.";
-  if (err instanceof Anthropic.APIError) return `Claude error ${err.status ?? ''}: ${err.message}`;
+  if (err instanceof Anthropic.APIConnectionError) return "Couldn't reach InkyDinkyBot. Check your internet connection.";
+  if (err instanceof Anthropic.APIError) return `InkyDinkyBot error ${err.status ?? ''}: ${err.message}`;
   return err?.message || String(err);
 }

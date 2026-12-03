@@ -172,7 +172,7 @@ test('a Claude player guesses like a person, then draws on its own turn', async 
     const bot = new ClaudePlayer({ artist, makeBoard: () => board, timing: { chooseMs: 0, firstGuessMs: 0, guessEveryMs: 0, jitterMs: 0 } });
     bot.join(host);
     await tick();
-    const claude = host.game.players.find((p) => p.name === 'Claude');
+    const claude = host.game.players.find((p) => p.name === 'InkyDinkyBot');
     assert.equal(claude.isAI, true);
 
     // Sam joined first, so Sam draws first and Claude guesses.

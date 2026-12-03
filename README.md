@@ -21,45 +21,43 @@ Cloudflare server and lives in [`online/`](online/README.md). The version here (
 The host's browser runs the game, so the host needs to keep the page open. Players connect straight
 to the host over WebRTC using [PeerJS](https://peerjs.com/) and its free matchmaking server; no game data goes through a server.
 
-### Let Claude draw for you (online)
+### Let InkyDinkyBot draw for you (online)
 
-Claude isn't a player. It's a helper the host can turn on. In the lobby, the host opens
-**🤖 Let Claude draw for players**, pastes their own Claude API key and picks:
+InkyDinkyBot isn't a player. It's a helper the host can turn on. In the lobby, the host opens
+**🤖 Let InkyDinkyBot draw for players**, pastes their own Anthropic API key and picks:
 
-- **Level**: which Claude model draws (Opus draws best, Haiku is cheapest)
+- **Level**: how good and how quick the drawings are
 - **Drawing speed**: *Very slow, like a person* by default
 - **Drawing style**: *Like a person* (a gentle wobble) or *Neat*
-- **Context clues**: on by default, so Claude adds things that go with the word, like water around a fish
+- **Context clues**: on by default, so InkyDinkyBot adds things that go with the word, like water around a fish
 
-Then, on any player's turn, the word picker shows **🤖 Let Claude draw it for me**. Tick it and pick a word,
-and Claude draws that word stroke by stroke for everyone to guess. The drawer still scores as usual.
-When the turn ends, Claude's explanation of its context clues appears on the answer screen and in the chat.
-If Claude can't draw (for example the key has run out of credit), the drawer gets the pen back.
+Then, on any player's turn, the word picker shows **🤖 Let InkyDinkyBot draw it for me**. Tick it and pick a word,
+and InkyDinkyBot draws that word stroke by stroke for everyone to guess. The drawer still scores as usual.
+When the turn ends, InkyDinkyBot's explanation of its context clues appears on the answer screen and in the chat.
+If InkyDinkyBot can't draw (for example the key has run out of credit), the drawer gets the pen back.
 
-Once Claude is on, the host can also press **Add Claude as a player**. Claude then joins the room like a
+Once InkyDinkyBot is on, the host can also press **Add InkyDinkyBot as a player**. InkyDinkyBot then joins the room like a
 person: on other players' turns it looks at the drawing every so often and types a guess, so its wrong
-guesses show in the chat and a right one just shows "Claude guessed it!". On its own turn it picks a word
+guesses show in the chat and a right one just shows "InkyDinkyBot guessed it!". On its own turn it picks a word
 and draws it with the settings above. It uses the host's key too.
 
-Claude runs in the host's browser, so the key is only ever sent from there to Anthropic. At the end of a
-game the host sees roughly how much API credit Claude's drawings used.
+InkyDinkyBot runs in the host's browser, so the key is only ever sent from there to Anthropic.
 
 ### One device (pass and play)
 
 Press **Play on one device**, add everyone's names, then pass the device to whoever is drawing.
 Guessers pick their name next to the guess box. The drawer can press **Hold to see word**.
 
-## AI Lab (Claude draws and guesses)
+## AI Lab (InkyDinkyBot draws and guesses)
 
-Open **ai-lab.html** (there's a link on the start screen). Paste your own Claude API key, pick a word, and
-press **Draw it**. Claude writes simple drawing commands, one stroke per line, and the page draws each line
-as soon as it arrives, at hand speed. **Like a person** adds a gentle wobble; **Neat** draws Claude's lines exactly.
-**+ Context clues** asks Claude to add things that go with the word (water and bubbles around a fish, snowflakes around a snowman); **Just the word** draws the thing on its own.
-With context clues on, once the drawing is finished Claude explains which clues it drew and why.
-**Ask Claude to guess** sends the canvas to Claude, so you can also draw something yourself and see if Claude gets it.
+Open **ai-lab.html** (there's a link on the start screen). Paste your own Anthropic API key, pick a word, and
+press **Draw it**. InkyDinkyBot writes simple drawing commands, one stroke per line, and the page draws each line
+as soon as it arrives, at hand speed. **Like a person** adds a gentle wobble; **Neat** draws InkyDinkyBot's lines exactly.
+**+ Context clues** asks InkyDinkyBot to add things that go with the word (water and bubbles around a fish, snowflakes around a snowman); **Just the word** draws the thing on its own.
+With context clues on, once the drawing is finished InkyDinkyBot explains which clues it drew and why.
+**Ask InkyDinkyBot to guess** sends the canvas to InkyDinkyBot, so you can also draw something yourself and see if InkyDinkyBot gets it.
 
 Your key stays in your browser (optionally remembered on that device) and is only sent to Anthropic.
-Each drawing costs roughly a cent or less, and the page shows the approximate cost.
 
 - `js/ai.js` – talks to Claude (official Anthropic SDK, vendored in `js/vendor/anthropic-sdk.mjs`) and parses the drawing commands
 - `js/pen.js` – plays strokes onto the canvas at hand speed, with optional wobble; it can also send them to other players

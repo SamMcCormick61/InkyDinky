@@ -141,12 +141,12 @@ test('claude.draw streams strokes and the note, using the game prompt', async ()
 });
 
 test('claude.js refuses unknown models and gives friendly errors without the key', async () => {
-  await assert.rejects(claude.draw({ key: KEY, model: 'gpt-4', word: 'x', fetchFn: async () => { throw new Error('no'); } }), /Unknown Claude model/);
+  await assert.rejects(claude.draw({ key: KEY, model: 'gpt-4', word: 'x', fetchFn: async () => { throw new Error('no'); } }), /Unknown AI level/);
   const fetchFn = async () => new Response(JSON.stringify({ error: { message: 'invalid x-api-key' } }), { status: 401 });
   await assert.rejects(claude.guess({ key: KEY, model: 'claude-haiku-5-5', image: 'AAAA', fetchFn }), (err) => {
     assert.match(err.message, /API key didn't work/);
     assert.ok(!err.message.includes(KEY));
     return true;
   });
-  await assert.rejects(claude.guess({ key: KEY, model: 'claude-haiku-5-5', image: 'AAAA', fetchFn: async () => { throw new TypeError('fetch failed'); } }), /game server couldn't reach Claude/);
+  await assert.rejects(claude.guess({ key: KEY, model: 'claude-haiku-5-5', image: 'AAAA', fetchFn: async () => { throw new TypeError('fetch failed'); } }), /game server couldn't reach InkyDinkyBot/);
 });

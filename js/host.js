@@ -4,8 +4,8 @@
 // own player, through a loopback connection) send requests; the host checks
 // them against the rules and tells everyone what happened.
 //
-// If the host has turned Claude on (setArtist), a drawer can ask Claude to draw
-// their word for them. Claude's strokes go out from here as if the drawer
+// If the host has turned InkyDinkyBot on (setArtist), a drawer can ask InkyDinkyBot to draw
+// their word for them. InkyDinkyBot's strokes go out from here as if the drawer
 // had drawn them.
 
 import { Game, DEFAULT_SETTINGS } from './game.js';
@@ -19,18 +19,18 @@ export class Host {
     this.room = room;
     this.game = new Game({ words: WORDS });
     this.clients = new Map(); // conn -> playerId (null until hello)
-    this.bots = new Set();    // connections from Claude players run in this browser
+    this.bots = new Set();    // connections from InkyDinkyBot players run in this browser
     this.ops = [];            // the current drawing, for players who join mid-turn
     this.ticker = null;
     this.hostPlayerId = null;
-    this.artist = null;       // Claude, when the host has turned it on
-    this.aiTurn = null;       // Claude's drawing for the current turn
+    this.artist = null;       // InkyDinkyBot, when the host has turned it on
+    this.aiTurn = null;       // InkyDinkyBot's drawing for the current turn
     this.turnNo = 0;
     this.game.on((ev) => this.onGameEvent(ev));
     room.onConnection((conn) => this.accept(conn));
   }
 
-  // opts.bot marks a Claude player that this browser runs itself.
+  // opts.bot marks a InkyDinkyBot player that this browser runs itself.
   accept(conn, { bot = false } = {}) {
     this.clients.set(conn, null);
     if (bot) this.bots.add(conn);
@@ -51,7 +51,7 @@ export class Host {
     this.syncAll();
   }
 
-  // Turns Claude on (an object with draw(), see artist.js) or off (null).
+  // Turns InkyDinkyBot on (an object with draw(), see artist.js) or off (null).
   setArtist(artist) {
     this.artist = artist;
     if (!artist) this.stopAi(true);
@@ -170,7 +170,7 @@ export class Host {
         break;
       case 'reveal':
         this.broadcast({ t: 'ev', ev: { type: 'reveal', word: ev.word, reason: ev.reason, points: ev.points } });
-        this.stopAi(false); // after the reveal, so Claude's note shows on it
+        this.stopAi(false); // after the reveal, so InkyDinkyBot's note shows on it
         break;
       case 'gameover':
         this.stopAi(false);
@@ -181,7 +181,7 @@ export class Host {
     this.syncAll();
   }
 
-  // ----- Claude drawing for a player -----
+  // ----- InkyDinkyBot drawing for a player -----
 
   startAi() {
     const g = this.game;
@@ -201,7 +201,7 @@ export class Host {
       },
     };
     const drawer = g.player(drawerId);
-    this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 Claude is drawing.' : `🤖 Claude is drawing for ${drawer?.name ?? 'the drawer'}.` });
+    this.broadcast({ t: 'note', text: drawer?.isAI ? '🤖 InkyDinkyBot is drawing.' : `🤖 InkyDinkyBot is drawing for ${drawer?.name ?? 'the drawer'}.` });
     try {
       ai.job = this.artist.draw({ word: g.word, out, signal: ctrl.signal });
     } catch (err) {
@@ -223,12 +223,12 @@ export class Host {
     this.aiTurn = null;
     const name = this.game.player(ai.drawerId)?.name ?? 'the drawer';
     const why = this.artist?.friendlyError ? this.artist.friendlyError(err) : err?.message;
-    this.broadcast({ t: 'note', text: `🤖 Claude couldn't draw this one (${why}). Over to you, ${name}!` });
+    this.broadcast({ t: 'note', text: `🤖 InkyDinkyBot couldn't draw this one (${why}). Over to you, ${name}!` });
     this.syncAll();
   }
 
-  // Stops the pen. abortRequest also cancels the request to Claude; otherwise
-  // it carries on so Claude's note can still arrive for the reveal.
+  // Stops the pen. abortRequest also cancels the request to InkyDinkyBot; otherwise
+  // it carries on so InkyDinkyBot's note can still arrive for the reveal.
   stopAi(abortRequest) {
     const ai = this.aiTurn;
     if (!ai) return;
