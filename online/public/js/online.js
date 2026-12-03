@@ -202,7 +202,10 @@ export function startOnline(board, { onLocal }) {
     }
   }
 
+  const BOT_ID = 'bot'; // the drawer when InkyDinkyBot hosts (see src/game.js)
+
   function nameOf(id) {
+    if (id === BOT_ID) return 'InkyDinkyBot';
     return state?.players.find((p) => p.id === id)?.name ?? 'Someone';
   }
 
@@ -255,7 +258,10 @@ export function startOnline(board, { onLocal }) {
     const s = state;
     const amHost = me && me === hostId;
     const drawing = s.drawerId === me;
-    renderPlayers(s.players, {
+    // When InkyDinkyBot hosts, show it at the top of the list as the drawer.
+    const botHosting = s.settings?.botHost && s.phase !== 'lobby' && s.phase !== 'gameover';
+    const listed = botHosting ? [{ id: BOT_ID, name: 'InkyDinkyBot (host)', isAI: true, score: '' }, ...s.players] : s.players;
+    renderPlayers(listed, {
       drawerId: s.phase === 'gameover' || s.phase === 'lobby' ? null : s.drawerId,
       guessed: s.players.filter((p) => p.guessed).map((p) => p.id),
       youId: me,
@@ -349,10 +355,28 @@ export function startOnline(board, { onLocal }) {
     if (amHost && $('ai-box').open) loadArtistLib();
     if (!amHost && artist) turnClaudeOff();
     $('guest-wait').hidden = amHost;
-    const enough = s.players.length >= 2;
-    $('start-online').disabled = !enough;
-    $('start-online').textContent = enough ? `Start game with ${s.players.length}` : 'Waiting for players to join…';
+    showStartButton();
     showScreen('online-lobby');
+  }
+
+  function botHostWanted() {
+    return Boolean(artist && $('ai-host').checked);
+  }
+
+  function showStartButton() {
+    if (!state) return;
+    const count = state.players.length;
+    const enough = count >= (botHostWanted() ? 1 : 2);
+    $('start-online').disabled = !enough;
+    $('start-online').textContent = !enough
+      ? 'Waiting for players to join…'
+      : botHostWanted() ? `Start with InkyDinkyBot hosting (${count} guessing)` : `Start game with ${count}`;
+  }
+
+  $('ai-host').addEventListener('change', showStartButton);
+
+  function gameSettings() {
+    return { rounds: $('online-rounds').value, drawTime: $('online-time').value, botHost: botHostWanted() };
   }
 
   $('copy-link').addEventListener('click', async () => {
@@ -371,12 +395,8 @@ export function startOnline(board, { onLocal }) {
     setTimeout(() => ($('copy-link').textContent = 'Copy link'), 2000);
   });
 
-  $('start-online').addEventListener('click', () => {
-    send({ t: 'start', settings: { rounds: $('online-rounds').value, drawTime: $('online-time').value } });
-  });
-  $('again').addEventListener('click', () => {
-    send({ t: 'start', settings: { rounds: $('online-rounds').value, drawTime: $('online-time').value } });
-  });
+  $('start-online').addEventListener('click', () => send({ t: 'start', settings: gameSettings() }));
+  $('again').addEventListener('click', () => send({ t: 'start', settings: gameSettings() }));
 
   // ---------- InkyDinkyBot drawing for players (set up by the host) ----------
   //
@@ -425,10 +445,13 @@ export function startOnline(board, { onLocal }) {
   function showArtist() {
     $('ai-player').hidden = !artist;
     $('ai-player-note').hidden = !artist;
+    $('ai-host-wrap').hidden = !artist;
+    if (!artist) $('ai-host').checked = false;
+    showStartButton();
     $('ai-player').textContent = player ? 'Remove InkyDinkyBot player' : 'Add InkyDinkyBot as a player';
     $('ai-add').textContent = artist ? 'Turn InkyDinkyBot off' : 'Turn InkyDinkyBot on';
     $('ai-add').classList.toggle('ghost', Boolean(artist));
-    $('ai-summary').textContent = artist ? '🤖 InkyDinkyBot is on ✓' : '🤖 InkyDinkyBot: draw for players or join as a player';
+    $('ai-summary').textContent = artist ? '🤖 InkyDinkyBot is on ✓' : '🤖 InkyDinkyBot: draw for players, play, or host';
   }
 
   $('ai-box').addEventListener('toggle', () => $('ai-box').open && loadArtistLib());

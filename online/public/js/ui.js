@@ -89,6 +89,7 @@ export const REVEAL_REASONS = {
   time: "Time's up!",
   'all-guessed': 'Everyone got it!',
   'drawer-left': 'The drawer left.',
+  'bot-failed': "InkyDinkyBot couldn't draw this one.",
 };
 
 export function renderReveal({ word, reason, points, players }) {

@@ -16,7 +16,12 @@ export { normalise, levenshtein };
 export const SETTINGS = {
   ...DEFAULT_SETTINGS,
   chooseTime: 15, // seconds the drawer has to pick a word before one is picked for them
+  botHost: false, // InkyDinkyBot draws every turn and every person guesses
 };
+
+// The drawer id used when InkyDinkyBot hosts. It isn't a player: it has no
+// score and never guesses.
+export const BOT_ID = 'bot';
 
 const SAVED_FIELDS = [
   'settings', 'players', 'phase', 'round', 'turnIndex', 'drawerId', 'choices', 'word',
@@ -92,7 +97,7 @@ export class Game {
     this.guessed = this.guessed.filter((g) => g !== id);
     this.emit('players');
     if (this.phase !== 'lobby' && this.phase !== 'gameover') {
-      if (this.players.length < 2) return this.finish();
+      if (this.players.length < this.minPlayers()) return this.finish();
       if (wasDrawer && (this.phase === 'choosing' || this.phase === 'drawing')) this.endTurn('drawer-left');
       else if (this.phase === 'drawing') this.checkAllGuessed();
     }
@@ -100,6 +105,11 @@ export class Game {
 
   player(id) {
     return this.players.find((p) => p.id === id);
+  }
+
+  // With InkyDinkyBot drawing every turn, one person is enough to play.
+  minPlayers() {
+    return this.settings.botHost ? 1 : 2;
   }
 
   get drawer() {
@@ -114,8 +124,8 @@ export class Game {
 
   start(settings) {
     if (this.phase !== 'lobby' && this.phase !== 'gameover') throw new Error('A game is already running');
-    if (this.players.length < 2) throw new Error('Need at least 2 players');
     if (settings) this.settings = { ...this.settings, ...settings };
+    if (this.players.length < this.minPlayers()) throw new Error('Need at least 2 players');
     for (const p of this.players) p.score = 0;
     this.round = 1;
     this.turnIndex = -1;
@@ -132,7 +142,10 @@ export class Game {
     }
     if (this.round > this.settings.rounds) return this.finish();
 
-    this.drawerId = this.players[this.turnIndex].id;
+    // When InkyDinkyBot hosts, a round is still one drawing per player, so a
+    // game lasts about as long as usual, but InkyDinkyBot draws them all.
+    const botHost = this.settings.botHost;
+    this.drawerId = botHost ? BOT_ID : this.players[this.turnIndex].id;
     this.word = null;
     this.guessed = [];
     this.revealed = [];
@@ -141,6 +154,8 @@ export class Game {
     this.phase = 'choosing';
     this.endsAt = this.now() + this.settings.chooseTime * 1000;
     this.emit('turn', { drawerId: this.drawerId, round: this.round });
+    // InkyDinkyBot picks straight away, and nobody ever sees the choices.
+    if (botHost) this.chooseWord(Math.floor(this.random() * this.choices.length));
   }
 
   pickWords(count) {

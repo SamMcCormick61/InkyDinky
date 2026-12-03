@@ -68,7 +68,7 @@
                 </label>
               </div>
               <details id="ai-box" class="ai-box" open>
-                <summary><span id="ai-summary">🤖 InkyDinkyBot: draw for players or join as a player</span></summary>
+                <summary><span id="ai-summary">🤖 InkyDinkyBot: draw for players, play, or host</span></summary>
                 <p class="muted small">When it's their turn, any player can choose to have InkyDinkyBot draw their word for them, stroke by stroke like a person.</p>
                 <label class="ai-key">Your AI API key
                   <input id="ai-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
@@ -89,6 +89,7 @@
                   <button id="ai-add" class="btn" type="button">Turn InkyDinkyBot on</button>
                   <button id="ai-player" class="btn ghost" type="button" hidden>Add InkyDinkyBot as a player</button>
                 </div>
+                <label id="ai-host-wrap" class="check" hidden><input id="ai-host" type="checkbox"> Let InkyDinkyBot host: it picks and draws every word, and everyone (you too) guesses. Nobody sees the word until the answer.</label>
                 <p id="ai-player-note" class="muted small" hidden>InkyDinkyBot the player guesses like a person (wrong guesses show in the chat) and draws on its turn with the settings above.</p>
                 <p id="ai-error" class="error" role="alert"></p>
               </details>
