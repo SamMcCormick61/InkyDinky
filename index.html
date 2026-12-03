@@ -43,7 +43,7 @@
                 <button class="btn" type="submit">Join</button>
               </form>
               <button id="local-btn" class="btn ghost" type="button">Play on one device</button>
-              <a class="link" href="ai-lab.html">🤖 Try the AI Lab: watch Claude draw</a>
+              <a class="link" href="ai-lab.html">🤖 Try the AI Lab: watch InkyDinkyBot draw</a>
             </div>
             <p id="home-error" class="error" role="alert"></p>
           </div>
@@ -67,9 +67,9 @@
                 </label>
               </div>
               <details id="ai-box" class="ai-box" open>
-                <summary><span id="ai-summary">🤖 Claude AI: draw for players or join as a player</span></summary>
-                <p class="muted small">When it's their turn, any player can choose to have Claude draw their word for them, stroke by stroke like a person.</p>
-                <label class="ai-key">Your Claude API key
+                <summary><span id="ai-summary">🤖 InkyDinkyBot: draw for players or join as a player</span></summary>
+                <p class="muted small">When it's their turn, any player can choose to have InkyDinkyBot draw their word for them, stroke by stroke like a person.</p>
+                <label class="ai-key">Your AI API key
                   <input id="ai-key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
                 </label>
                 <label class="check"><input id="ai-remember" type="checkbox"> Remember the key on this device</label>
@@ -83,12 +83,12 @@
                     <select id="ai-context"><option value="on">On</option><option value="off">Off</option></select>
                   </label>
                 </div>
-                <p class="muted small">Claude runs in your browser and uses your API credit. The key is only sent to Anthropic.</p>
+                <p class="muted small">InkyDinkyBot runs in your browser and uses your API credit. Your key is only used to run InkyDinkyBot.</p>
                 <div class="row center">
-                  <button id="ai-add" class="btn" type="button">Turn Claude on</button>
-                  <button id="ai-player" class="btn ghost" type="button" hidden>Add Claude as a player</button>
+                  <button id="ai-add" class="btn" type="button">Turn InkyDinkyBot on</button>
+                  <button id="ai-player" class="btn ghost" type="button" hidden>Add InkyDinkyBot as a player</button>
                 </div>
-                <p id="ai-player-note" class="muted small" hidden>Claude the player guesses like a person (wrong guesses show in the chat) and draws on its turn with the settings above.</p>
+                <p id="ai-player-note" class="muted small" hidden>InkyDinkyBot the player guesses like a person (wrong guesses show in the chat) and draws on its turn with the settings above.</p>
                 <p id="ai-error" class="error" role="alert"></p>
               </details>
               <button id="start-online" class="btn big" type="button" disabled>Waiting for players…</button>
@@ -137,7 +137,7 @@
           <div class="panel" data-screen="choose">
             <h1>Pick a word to draw</h1>
             <div id="choices" class="choices"></div>
-            <label id="ai-choose-wrap" class="check center" hidden><input id="ai-choose" type="checkbox"> 🤖 Let Claude draw it for me</label>
+            <label id="ai-choose-wrap" class="check center" hidden><input id="ai-choose" type="checkbox"> 🤖 Let InkyDinkyBot draw it for me</label>
           </div>
 
           <!-- Answer between turns -->

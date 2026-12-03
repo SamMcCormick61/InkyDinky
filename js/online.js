@@ -215,8 +215,8 @@ export function startOnline(board, { onLocal }) {
         addLine(ev.playerId === me ? `You got it! +${ev.points}` : `${nameOf(ev.playerId)} guessed it!`, 'good');
         break;
       case 'ainote':
-        addLine(`💡 Claude's clues: ${ev.text}`);
-        $('reveal-note').textContent = `💡 Claude's clues: ${ev.text}`;
+        addLine(`💡 InkyDinkyBot's clues: ${ev.text}`);
+        $('reveal-note').textContent = `💡 InkyDinkyBot's clues: ${ev.text}`;
         $('reveal-note').hidden = false;
         break;
       case 'reveal':
@@ -226,10 +226,6 @@ export function startOnline(board, { onLocal }) {
         break;
       case 'gameover':
         renderRanking(ev.ranking);
-        if (artist?.spent > 0) {
-          addLine(`🤖 Claude's drawings used about $${artist.spent.toFixed(2)} of your API credit this game.`);
-          artist.spent = 0;
-        }
         break;
     }
   }
@@ -268,7 +264,7 @@ export function startOnline(board, { onLocal }) {
 
     const meGuessed = s.players.find((p) => p.id === me)?.guessed;
     if (s.phase === 'drawing') {
-      if (drawing) setHint(s.aiDrawing ? `🤖 Claude is drawing: ${s.word}` : `Draw: ${s.word}`, true);
+      if (drawing) setHint(s.aiDrawing ? `🤖 InkyDinkyBot is drawing: ${s.word}` : `Draw: ${s.word}`, true);
       else if (meGuessed) setHint(s.word, true);
       else setHint(s.hint);
     }
@@ -352,15 +348,15 @@ export function startOnline(board, { onLocal }) {
     send({ t: 'start', settings: { rounds: $('online-rounds').value, drawTime: $('online-time').value } });
   });
 
-  // ---------- Claude drawing for players (set up by the host) ----------
+  // ---------- InkyDinkyBot drawing for players (set up by the host) ----------
   //
-  // Claude isn't a player. The host turns it on with their own API key, and
-  // then any drawer can pick "Let Claude draw it". Claude runs in the host's
+  // InkyDinkyBot isn't a player. The host turns it on with their own API key, and
+  // then any drawer can pick "Let InkyDinkyBot draw it". InkyDinkyBot runs in the host's
   // browser, so the key never leaves it except to go to Anthropic.
 
   let artist = null;
   let artistLib = null;
-  let player = null; // Claude playing as a player (bot.js)
+  let player = null; // InkyDinkyBot playing as a player (bot.js)
   const stored = loadKey();
   $('ai-key').value = stored.key;
   $('ai-remember').checked = stored.remembered;
@@ -379,7 +375,7 @@ export function startOnline(board, { onLocal }) {
       });
       artistLib.catch((err) => {
         artistLib = null;
-        $('ai-error').textContent = `Couldn't load Claude: ${err.message}`;
+        $('ai-error').textContent = `Couldn't load InkyDinkyBot: ${err.message}`;
       });
     }
     return artistLib;
@@ -397,10 +393,10 @@ export function startOnline(board, { onLocal }) {
   function showArtist() {
     $('ai-player').hidden = !artist;
     $('ai-player-note').hidden = !artist;
-    $('ai-player').textContent = player ? 'Remove Claude player' : 'Add Claude as a player';
-    $('ai-add').textContent = artist ? 'Turn Claude off' : 'Turn Claude on';
+    $('ai-player').textContent = player ? 'Remove InkyDinkyBot player' : 'Add InkyDinkyBot as a player';
+    $('ai-add').textContent = artist ? 'Turn InkyDinkyBot off' : 'Turn InkyDinkyBot on';
     $('ai-add').classList.toggle('ghost', Boolean(artist));
-    $('ai-summary').textContent = artist ? '🤖 Claude AI is on ✓' : '🤖 Claude AI: draw for players or join as a player';
+    $('ai-summary').textContent = artist ? '🤖 InkyDinkyBot is on ✓' : '🤖 InkyDinkyBot: draw for players or join as a player';
   }
 
   $('ai-box').addEventListener('toggle', () => $('ai-box').open && loadArtistLib());
@@ -431,7 +427,7 @@ export function startOnline(board, { onLocal }) {
     }
     const key = $('ai-key').value.trim();
     if (!key) {
-      $('ai-error').textContent = 'Paste your Claude API key first.';
+      $('ai-error').textContent = 'Paste your AI API key first.';
       $('ai-key').focus();
       return;
     }

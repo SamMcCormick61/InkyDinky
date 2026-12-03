@@ -1,20 +1,20 @@
-// Claude as a player in an online room.
+// InkyDinkyBot as a player in an online room.
 //
-// The host adds it using the Claude settings they turned on (artist.js), so it
+// The host adds it using the InkyDinkyBot settings they turned on (artist.js), so it
 // uses the host's API key. It runs in the host's browser and joins the room
 // with its own connection to the server, so the game treats it like anyone else:
 //   - on other players' turns it looks at the drawing every so often and types
 //     a guess. Wrong guesses show in the chat like anyone's; a right one just
-//     shows "Claude guessed it!".
-//   - on its own turn it picks a word and draws it with the host's Claude
+//     shows "InkyDinkyBot guessed it!".
+//   - on its own turn it picks a word and draws it with the host's InkyDinkyBot
 //     drawing settings (speed, style, context clues).
 
 const MAX_GUESSES = 6;
 
 export class ClaudePlayer {
   // artist: the ClaudeArtist with the host's key and settings.
-  // makeBoard(): a DrawingBoard (with a canvas) Claude looks at when guessing.
-  constructor({ artist, makeBoard, name = 'Claude', onStatus = () => {}, timing = {} }) {
+  // makeBoard(): a DrawingBoard (with a canvas) InkyDinkyBot looks at when guessing.
+  constructor({ artist, makeBoard, name = 'InkyDinkyBot', onStatus = () => {}, timing = {} }) {
     this.artist = artist;
     this.name = name;
     this.board = makeBoard();
@@ -55,7 +55,7 @@ export class ClaudePlayer {
       case 'reject':
         this.rejected = true;
         this.leave();
-        this.onStatus(`Claude couldn't join: ${msg.reason}`, true);
+        this.onStatus(`InkyDinkyBot couldn't join: ${msg.reason}`, true);
         break;
       case 'state':
         this.state = msg.state;
@@ -93,7 +93,7 @@ export class ClaudePlayer {
     this.stopGuessing();
     const mine = s.drawerId === this.id;
     if (s.phase === 'choosing' && mine && s.choices) {
-      // Take a moment to "think", then let Claude draw the word.
+      // Take a moment to "think", then let InkyDinkyBot draw the word.
       setTimeout(() => {
         if (this.turnKey === key) this.send({ t: 'choose', index: Math.floor(Math.random() * s.choices.length), ai: true });
       }, this.timing.chooseMs);
@@ -102,7 +102,7 @@ export class ClaudePlayer {
     }
   }
 
-  // Asks Claude for a guess: straight from this browser, or via the game
+  // Asks InkyDinkyBot for a guess: straight from this browser, or via the game
   // server if this browser can't reach Anthropic.
   async guess(avoid, signal) {
     if (!this.artist.viaServer) {
@@ -132,7 +132,7 @@ export class ClaudePlayer {
       };
       const timer = setTimeout(() => {
         done();
-        reject(new Error('Claude took too long to answer.'));
+        reject(new Error('InkyDinkyBot took too long to answer.'));
       }, 60000);
       this.waiting ??= new Map();
       this.waiting.set(id, (reply) => {
@@ -183,7 +183,7 @@ export class ClaudePlayer {
         tried.push(guess);
         this.send({ t: 'guess', text: guess });
       } catch (err) {
-        if (!ctrl.signal.aborted) this.onStatus(`Claude had trouble guessing: ${this.artist.friendlyError(err)}`, true);
+        if (!ctrl.signal.aborted) this.onStatus(`InkyDinkyBot had trouble guessing: ${this.artist.friendlyError(err)}`, true);
         return;
       }
     }

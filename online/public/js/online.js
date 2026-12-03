@@ -225,8 +225,8 @@ export function startOnline(board, { onLocal }) {
         addLine(ev.playerId === me ? `You got it! +${ev.points}` : `${nameOf(ev.playerId)} guessed it!`, 'good');
         break;
       case 'ainote':
-        addLine(`💡 Claude's clues: ${ev.text}`);
-        $('reveal-note').textContent = `💡 Claude's clues: ${ev.text}`;
+        addLine(`💡 InkyDinkyBot's clues: ${ev.text}`);
+        $('reveal-note').textContent = `💡 InkyDinkyBot's clues: ${ev.text}`;
         $('reveal-note').hidden = false;
         break;
       case 'reveal':
@@ -236,10 +236,6 @@ export function startOnline(board, { onLocal }) {
         break;
       case 'gameover':
         renderRanking(ev.ranking);
-        if (artist?.spent > 0) {
-          addLine(`🤖 Claude's drawings used about $${artist.spent.toFixed(2)} of your API credit this game.`);
-          artist.spent = 0;
-        }
         break;
     }
   }
@@ -279,7 +275,7 @@ export function startOnline(board, { onLocal }) {
 
     const meGuessed = s.players.find((p) => p.id === me)?.guessed;
     if (s.phase === 'drawing') {
-      if (drawing) setHint(s.aiDrawing ? `🤖 Claude is drawing: ${s.word}` : `Draw: ${s.word}`, true);
+      if (drawing) setHint(s.aiDrawing ? `🤖 InkyDinkyBot is drawing: ${s.word}` : `Draw: ${s.word}`, true);
       else if (meGuessed) setHint(s.word, true);
       else setHint(s.hint);
     }
@@ -382,17 +378,17 @@ export function startOnline(board, { onLocal }) {
     send({ t: 'start', settings: { rounds: $('online-rounds').value, drawTime: $('online-time').value } });
   });
 
-  // ---------- Claude drawing for players (set up by the host) ----------
+  // ---------- InkyDinkyBot drawing for players (set up by the host) ----------
   //
-  // Claude isn't a player. The host turns it on with their own API key, and
-  // then any drawer can pick "Let Claude draw it". Claude runs in the host's
+  // InkyDinkyBot isn't a player. The host turns it on with their own API key, and
+  // then any drawer can pick "Let InkyDinkyBot draw it". InkyDinkyBot runs in the host's
   // browser, so the key never leaves it except to go to Anthropic. When a
-  // drawer asks for Claude, the server sends the word to this browser and
-  // Claude's strokes go back to the server from here.
+  // drawer asks for InkyDinkyBot, the server sends the word to this browser and
+  // InkyDinkyBot's strokes go back to the server from here.
 
   let artist = null;
   let artistLib = null;
-  let player = null; // Claude playing as a player (bot.js)
+  let player = null; // InkyDinkyBot playing as a player (bot.js)
   const stored = loadKey();
   $('ai-key').value = stored.key;
   $('ai-remember').checked = stored.remembered;
@@ -411,7 +407,7 @@ export function startOnline(board, { onLocal }) {
       });
       artistLib.catch((err) => {
         artistLib = null;
-        $('ai-error').textContent = `Couldn't load Claude: ${err.message}`;
+        $('ai-error').textContent = `Couldn't load InkyDinkyBot: ${err.message}`;
       });
     }
     return artistLib;
@@ -429,10 +425,10 @@ export function startOnline(board, { onLocal }) {
   function showArtist() {
     $('ai-player').hidden = !artist;
     $('ai-player-note').hidden = !artist;
-    $('ai-player').textContent = player ? 'Remove Claude player' : 'Add Claude as a player';
-    $('ai-add').textContent = artist ? 'Turn Claude off' : 'Turn Claude on';
+    $('ai-player').textContent = player ? 'Remove InkyDinkyBot player' : 'Add InkyDinkyBot as a player';
+    $('ai-add').textContent = artist ? 'Turn InkyDinkyBot off' : 'Turn InkyDinkyBot on';
     $('ai-add').classList.toggle('ghost', Boolean(artist));
-    $('ai-summary').textContent = artist ? '🤖 Claude AI is on ✓' : '🤖 Claude AI: draw for players or join as a player';
+    $('ai-summary').textContent = artist ? '🤖 InkyDinkyBot is on ✓' : '🤖 InkyDinkyBot: draw for players or join as a player';
   }
 
   $('ai-box').addEventListener('toggle', () => $('ai-box').open && loadArtistLib());
@@ -460,7 +456,7 @@ export function startOnline(board, { onLocal }) {
     showArtist();
   }
 
-  let aiJob = null; // Claude's drawing for the current turn: { turn, ctrl, job }
+  let aiJob = null; // InkyDinkyBot's drawing for the current turn: { turn, ctrl, job }
 
   function aiOut(turn, live) {
     return {
@@ -473,7 +469,7 @@ export function startOnline(board, { onLocal }) {
   function startAiDrawing(turn, word) {
     stopAiDrawing(true);
     if (!artist) {
-      send({ t: 'ai-fail', turn, why: 'Claude is turned off' });
+      send({ t: 'ai-fail', turn, why: 'InkyDinkyBot is turned off' });
       return;
     }
     const ctrl = new AbortController();
@@ -500,12 +496,12 @@ export function startOnline(board, { onLocal }) {
     job.job.notes.then((text) => text && send({ t: 'ai-note', turn, text }), failed);
   }
 
-  // Claude via the game server: this browser sends only its key, the server
-  // calls Claude and sends the strokes here to be drawn at hand speed.
+  // InkyDinkyBot via the game server: this browser sends only its key, the server
+  // calls InkyDinkyBot and sends the strokes here to be drawn at hand speed.
   function startAiViaServer(turn) {
     stopAiDrawing(true);
     if (!artist) {
-      send({ t: 'ai-fail', turn, why: 'Claude is turned off' });
+      send({ t: 'ai-fail', turn, why: 'InkyDinkyBot is turned off' });
       return;
     }
     const job = { turn, ctrl: new AbortController(), job: null, pen: null };
@@ -517,11 +513,11 @@ export function startOnline(board, { onLocal }) {
 
   function claudeBlocked() {
     send({ t: 'claude', on: true, via: 'server' });
-    addLine("🤖 This network can't reach Claude directly, so Claude is going via the game server.");
+    addLine("🤖 This network can't reach InkyDinkyBot directly, so InkyDinkyBot is going via the game server.");
   }
 
-  // Stops Claude's pen. abort also cancels the request to Claude; otherwise
-  // it carries on so Claude's note can still arrive for the answer screen.
+  // Stops InkyDinkyBot's pen. abort also cancels the request to InkyDinkyBot; otherwise
+  // it carries on so InkyDinkyBot's note can still arrive for the answer screen.
   function stopAiDrawing(abort) {
     const job = aiJob;
     if (!job) return;
@@ -540,7 +536,7 @@ export function startOnline(board, { onLocal }) {
     }
     const key = $('ai-key').value.trim();
     if (!key) {
-      $('ai-error').textContent = 'Paste your Claude API key first.';
+      $('ai-error').textContent = 'Paste your AI API key first.';
       $('ai-key').focus();
       return;
     }

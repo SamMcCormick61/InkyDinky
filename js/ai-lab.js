@@ -1,4 +1,4 @@
-// AI Lab: try Claude as a drawer and a guesser, outside a real game.
+// AI Lab: try InkyDinkyBot as a drawer and a guesser, outside a real game.
 
 import { DrawingBoard } from './canvas.js';
 import { buildToolbar, setToolbar, load, save, loadKey, saveKey } from './ui.js';
@@ -62,20 +62,14 @@ $('random-word').addEventListener('click', () => {
 
 // ---------- status ----------
 
-let totalCost = 0;
 function status(text, isError = false) {
   $('status').textContent = text;
   $('status').classList.toggle('err', isError);
 }
-function addCost(cost, label) {
-  totalCost += cost;
-  $('stats').textContent = `${label}: about $${cost.toFixed(4)} · this session: about $${totalCost.toFixed(4)}`;
-}
-
 function client() {
   const key = $('api-key').value.trim();
   if (!key) {
-    status('Paste your Claude API key first.', true);
+    status('Paste your AI API key first.', true);
     $('api-key').focus();
     return null;
   }
@@ -103,8 +97,8 @@ $('draw').addEventListener('click', async () => {
   $('notes').hidden = true;
   $('draw').disabled = true;
   $('stop').disabled = false;
-  $('hint').textContent = `Claude is drawing: ${word}`;
-  status('Claude is thinking…');
+  $('hint').textContent = `InkyDinkyBot is drawing: ${word}`;
+  status('InkyDinkyBot is thinking…');
 
   pen = new Pen(board, { style, speed: Number($('speed').value) });
   const started = performance.now();
@@ -125,16 +119,15 @@ $('draw').addEventListener('click', async () => {
       },
     });
     $('raw').textContent = result.text;
-    if (!result.ops.length) throw new Error("Claude didn't send any drawing commands. Try again.");
+    if (!result.ops.length) throw new Error("InkyDinkyBot didn't send any drawing commands. Try again.");
     await pen.finish();
     // The explanation is only shown once the drawing is finished, like the end of a turn.
     if (result.notes) {
       $('notes-text').textContent = result.notes;
       $('notes').hidden = false;
     }
-    $('hint').textContent = `Claude drew: ${word}`;
+    $('hint').textContent = `InkyDinkyBot drew: ${word}`;
     status(`Done: ${result.ops.length} lines in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
-    addCost(result.cost, 'This drawing');
   } catch (err) {
     pen?.stop();
     status(friendlyError(err), true);
@@ -158,17 +151,16 @@ $('guess').addEventListener('click', async () => {
   const c = client();
   if (!c) return;
   if (!board.ops.length) {
-    status('Draw something first, or let Claude draw.', true);
+    status('Draw something first, or let InkyDinkyBot draw.', true);
     return;
   }
   $('guess').disabled = true;
   $('guess-out').textContent = '🤔';
   try {
-    const { guess, cost } = await guessDrawing({ client: c, model: $('model').value, canvas: $('canvas') });
+    const { guess } = await guessDrawing({ client: c, model: $('model').value, canvas: $('canvas') });
     const word = $('word').value.trim().toLowerCase();
     const right = word && guess === word;
     $('guess-out').textContent = guess ? `“${guess}”${right ? ' ✓' : ''}` : '…no idea!';
-    addCost(cost, 'This guess');
   } catch (err) {
     $('guess-out').textContent = '';
     status(friendlyError(err), true);
