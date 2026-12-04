@@ -1,4 +1,4 @@
-# InkyDinky online server: https://word-guesser.sammccormick1.workers.dev
+# InkyDinky online server: https://word-guesser.lefthanddrill.workers.dev
 # The account comes from the CLOUDFLARE_ACCOUNT_ID setting (a GitHub secret
 # when deploying from GitHub Actions), so it isn't written here.
 name = "word-guesser"

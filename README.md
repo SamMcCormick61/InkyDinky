@@ -4,7 +4,7 @@ A draw-and-guess party game for the browser. One player picks a word and draws i
 
 **Play:** https://sammccormick61.github.io/InkyDinky/
 
-**New: play across any network** at https://word-guesser.sammccormick1.workers.dev. That version runs on a
+**New: play across any network** at https://word-guesser.lefthanddrill.workers.dev. That version runs on a
 Cloudflare server and lives in [`online/`](online/README.md). The version here (GitHub Pages, peer to peer) is unchanged.
 
 ## How to play
