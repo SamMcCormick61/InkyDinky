@@ -1,6 +1,6 @@
 // Plays a short game against a running server, to check a deploy worked.
 //
-//   node scripts/smoke.mjs https://word-guesser.sammccormick1.workers.dev
+//   node scripts/smoke.mjs https://word-guesser.lefthanddrill.workers.dev
 //
 // Makes a room, joins it as two players, starts a one-round game, picks a
 // word, sends a stroke, checks the guesser can't see the word, guesses it,

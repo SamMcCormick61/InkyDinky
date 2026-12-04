@@ -2,7 +2,7 @@
 
 The online version of InkyDinky, run by a Cloudflare Worker so players can join from any network.
 
-**Play:** https://word-guesser.sammccormick1.workers.dev
+**Play:** https://word-guesser.lefthanddrill.workers.dev
 
 The original peer-to-peer version in the repository root (GitHub Pages) is untouched and still works.
 
