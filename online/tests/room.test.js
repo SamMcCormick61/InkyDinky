@@ -88,7 +88,7 @@ test('uses alarms: picks a word for a slow drawer, shows hints, ends the turn, m
   assert.equal(sam.state().phase, 'reveal');
   assert.ok(sam.all('ev').some((m) => m.ev.type === 'reveal'));
   assert.ok(!/[a-z]/.test(hint0));
-  await w.wait(5000);
+  await w.wait(10000);
   assert.equal(sam.state().phase, 'choosing');
   assert.equal(sam.state().round, 1);
 });
@@ -129,7 +129,7 @@ test('saves per turn, not per message, and survives hibernation', async () => {
   await guesser.send({ t: 'guess', text: word });
   assert.equal(guesser.state().phase, 'reveal');
   assert.ok(guesser.state().players.find((p) => p.id === guesser.id).score > 0);
-  await w.wait(5000);
+  await w.wait(10000);
   assert.equal(sam.state().phase, 'choosing');
   assert.notEqual(sam.state().drawerId, drawer.id);
 });
@@ -182,7 +182,7 @@ test('Claude drawing for a guest: word goes to the host only, strokes come back'
     const word = host.state().word;
     await a.send({ t: 'guess', text: word });
     await b.send({ t: 'guess', text: word });
-    await w.wait(5000);
+    await w.wait(10000);
     drawer = players[host.state().drawerId];
   }
   const other = drawer === a ? b : a;
@@ -221,4 +221,34 @@ test('if Claude fails, the drawer gets the pen back', async () => {
   await host.send({ t: 'ai-fail', turn: job.turn, why: 'out of credit' });
   assert.equal(drawer.state().aiDrawing, false);
   assert.match(a.last('note').text, /out of credit/);
+});
+
+test('a room holds up to 20 players', async () => {
+  const w = makeWorld();
+  await w.room.claim('ABCDE');
+  for (let i = 1; i <= 20; i++) await w.connect(`P${i}`);
+  assert.equal(w.room.game.players.length, 20);
+  const late = await w.connect('P21');
+  assert.match(late.last('reject').reason, /full/);
+});
+
+test('the host sets the pause between turns, and the room waits that long', async () => {
+  const { w, sam, alex } = await twoPlayers();
+  await sam.send({ t: 'start', settings: { rounds: 2, revealTime: 20 } });
+  assert.equal(sam.state().settings.revealTime, 20);
+  const drawer = sam.state().drawerId === sam.id ? sam : alex;
+  const guesser = drawer === sam ? alex : sam;
+  await drawer.send({ t: 'choose', index: 0 });
+  await guesser.send({ t: 'guess', text: drawer.state().word });
+  assert.equal(sam.state().phase, 'reveal');
+  await w.wait(15000);
+  assert.equal(sam.state().phase, 'reveal');
+  await w.wait(5000);
+  assert.equal(sam.state().phase, 'choosing');
+});
+
+test('a silly pause between turns is ignored', async () => {
+  const { sam } = await twoPlayers();
+  await sam.send({ t: 'start', settings: { revealTime: 9999 } });
+  assert.equal(sam.state().settings.revealTime, 10);
 });

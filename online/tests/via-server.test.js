@@ -40,7 +40,7 @@ test('via the server, the host browser is never sent the word', async () => {
   if (host.state().drawerId === host.id) {
     await host.send({ t: 'choose', index: 0 });
     await guest.send({ t: 'guess', text: host.state().word });
-    await w.wait(5000);
+    await w.wait(10000);
   }
   assert.equal(host.state().drawerId, guest.id);
   const before = host.ws.inbox.length;
