@@ -233,7 +233,7 @@ input.wide { width: 100%; margin: 12px 0 4px; text-align: center; font-size: 1.1
   max-height: calc(100vh - 90px);
 }
 .side h2 { margin: 0; padding: 10px 14px; font-size: .85rem; text-transform: uppercase; letter-spacing: 1px; color: #fff; background: var(--ink-2); }
-.players { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.players { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); max-height: 40vh; overflow-y: auto; flex-shrink: 0; }
 .players li { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
 .players li:last-child { border-bottom: 0; }
 .players .name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

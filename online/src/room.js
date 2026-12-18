@@ -532,5 +532,7 @@ function pickSettings(s = {}) {
   const drawTime = Number(s.drawTime);
   if (rounds >= 1 && rounds <= 10) out.rounds = Math.round(rounds);
   if (drawTime >= 20 && drawTime <= 240) out.drawTime = Math.round(drawTime);
+  const revealTime = Number(s.revealTime);
+  if (revealTime >= 3 && revealTime <= 60) out.revealTime = Math.round(revealTime);
   return out;
 }

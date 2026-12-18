@@ -10,7 +10,7 @@ import {
 export function startLocal(board, { onExit }) {
   let game = newGame();
   let ticker = null;
-  const lobbyNames = load('players', []).filter((n) => typeof n === 'string').slice(0, 8);
+  const lobbyNames = load('players', []).filter((n) => typeof n === 'string').slice(0, 20);
 
   document.body.classList.add('mode-local');
 
@@ -55,8 +55,8 @@ export function startLocal(board, { onExit }) {
       $('lobby-error').textContent = `${name} is already in.`;
       return;
     }
-    if (lobbyNames.length >= 8) {
-      $('lobby-error').textContent = 'Up to 8 players.';
+    if (lobbyNames.length >= 20) {
+      $('lobby-error').textContent = 'Up to 20 players.';
       return;
     }
     lobbyNames.push(name);
@@ -75,7 +75,7 @@ export function startLocal(board, { onExit }) {
   });
 
   function startGame() {
-    game = newGame({ rounds: Number($('set-rounds').value), drawTime: Number($('set-time').value) });
+    game = newGame({ rounds: Number($('set-rounds').value), drawTime: Number($('set-time').value), revealTime: Number($('set-pause').value) });
     for (const name of lobbyNames) game.addPlayer(name);
     clearChat();
     board.reset();

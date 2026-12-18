@@ -77,7 +77,7 @@ test('InkyDinkyBot hosting: a round is one drawing per player, and it gets no po
     assert.equal(w.room.game.drawerId, 'bot');
     drawings++;
     await w.wait(61_000);
-    await w.wait(6_000);
+    await w.wait(11_000);
   }
   assert.equal(drawings, 3);
   const over = host.all('ev').find((m) => m.ev.type === 'gameover');
@@ -110,7 +110,7 @@ test('if InkyDinkyBot can\'t draw, the word is skipped, and twice in a row ends 
   let job = host.last('ai-draw');
   await host.send({ t: 'ai-run', turn: job.turn, key: KEY, model: 'claude-haiku-5-5' });
   assert.equal(host.state().phase, 'reveal');
-  await w.wait(6_000);
+  await w.wait(11_000);
   assert.equal(host.state().phase, 'drawing');
   job = host.last('ai-draw');
   await host.send({ t: 'ai-run', turn: job.turn, key: KEY, model: 'claude-haiku-5-5' });

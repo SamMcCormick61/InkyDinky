@@ -376,7 +376,7 @@ export function startOnline(board, { onLocal }) {
   $('ai-host').addEventListener('change', showStartButton);
 
   function gameSettings() {
-    return { rounds: $('online-rounds').value, drawTime: $('online-time').value, botHost: botHostWanted() };
+    return { rounds: $('online-rounds').value, drawTime: $('online-time').value, revealTime: $('online-pause').value, botHost: botHostWanted() };
   }
 
   $('copy-link').addEventListener('click', async () => {
